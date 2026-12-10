@@ -9,7 +9,11 @@
   },
   "rewrites": [
     {
-      "source": "/api/:path*",
+      "source": "/api/:action/",
+      "destination": "/api/carepoint"
+    },
+    {
+      "source": "/api/:action",
       "destination": "/api/carepoint"
     },
     {
