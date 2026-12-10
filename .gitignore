@@ -7,3 +7,8 @@ dist/
 *.log
 .DS_Store
 Thumbs.db
+
+.venv/
+.local/
+__pycache__/
+*.pyc

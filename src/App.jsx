@@ -9,7 +9,7 @@ import { PortalLayout } from './components';
 function RequireRole({ role, children }) {
   const { session } = useStore();
   const location = useLocation();
-  if (!session || session.role !== role) return <Navigate to={`/login/${role}`} replace state={{ from: location.pathname }} />;
+  if (!session || session.role !== role) return <Navigate to={`/login/${role}`} replace state={{ from: location.pathname + location.search + location.hash }} />;
   return <PortalLayout role={role}>{children}</PortalLayout>;
 }
 

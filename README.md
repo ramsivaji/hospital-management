@@ -1,59 +1,45 @@
-# CarePoint — Hospital Appointment & Patient Management
+# CarePoint hospital management
 
-CarePoint is a fictional, frontend-only hospital management portfolio demo built with React, Vite, React Router, and Lucide icons. It runs entirely in the browser and stores demo records in localStorage. It does not connect to a backend, external API, or database.
+CarePoint is a fictional clinic demo with a React and Vite frontend, a Django JSON API, and PostgreSQL. Patients can book and cancel visits, edit their profiles, and review prescriptions. Doctors can manage their own appointment schedules, write prescriptions, and recommend follow-ups.
 
-> **Demo only:** Authentication is simulated, and all sample data is fictional. This project is not suitable for real patient information or clinical use.
+## Open the configured Windows workspace
 
-## Demo sign-in
+Open http://127.0.0.1:5173 while the development servers are running. The project-local PostgreSQL cluster uses port 55439 and reads credentials from the ignored `.env` file. To restart after a reboot, run the following commands from the repository root in PowerShell. Run the last two commands in separate terminals.
 
-| Portal | Email | Password |
+```powershell
+pg_ctl -D .local/database -l .local/database.log -o '-p 55439 -h 127.0.0.1' start
+.\.venv\Scripts\python backend/manage.py runserver 127.0.0.1:8000
+npm run dev -- --host 127.0.0.1 --port 5173 --strictPort
+```
+
+| Portal | Demo email | Password |
 | --- | --- | --- |
-| Patient | `patient@demo.com` | `patient123` |
-| Doctor | `doctor@demo.com` | `doctor123` |
+| Patient | patient@demo.com | patient123 |
+| Doctor | doctor@demo.com | doctor123 |
 
-## Local development
+The doctor sign-in screen also lists the other seeded clinicians. Use fictional information with these shared demo accounts.
 
-Requires Node.js 20.19+ or 22.12+.
+## Set up another checkout
 
-```sh
-npm install
-npm run dev
+Use Python 3.12+, PostgreSQL 14+, and Node.js 22.12+. Create a PostgreSQL database and a login role that owns it. From the repository root:
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\python -m pip install -r requirements.txt
+Copy-Item .env.example .env
+python -c "import secrets; print(secrets.token_urlsafe(50))"
 ```
 
-Vite prints a local URL after starting the development server.
+Paste the generated value into `DJANGO_SECRET_KEY` in `.env`. Set the PostgreSQL database, host, port, username, and password to match your database.
 
-## Production build
-
-```sh
-npm run build
-npm run preview
+```powershell
+.\.venv\Scripts\python backend/manage.py migrate
+.\.venv\Scripts\python backend/manage.py seed_demo
+npm ci
 ```
 
-The static production site is written to `dist/`.
+Start Django and Vite using the last two commands in the workspace instructions above. Vite forwards requests under `/api/` to Django. Session cookies and CSRF tokens protect authenticated writes. Earlier browser-only demo records stay in that browser. The database starts with its own fictional sample records.
 
-## Workflow verification
+## Verification
 
-```sh
-npm test
-```
-
-The workflow test exercises the patient booking → doctor completion → prescription and follow-up → patient review flow in a browser-like DOM.
-
-## Netlify deployment
-
-Deploy the repository from Netlify with these build settings:
-
-- Build command: `npm run build`
-- Publish directory: `dist`
-
-The `public/_redirects` file sends client-side routes back to `index.html`, so refreshing a patient or doctor route works on the deployed static site. No environment variables are needed.
-
-## Demo data and workflows
-
-- Sign in to either portal using the sample credentials above.
-- Patients can search doctors, filter specialties, book visits, cancel upcoming visits, view prescriptions, and book recommended follow-ups.
-- The doctor portal can mark visits completed or cancelled, create prescriptions with multiple medicines, and recommend follow-ups.
-- Appointments, prescription records, follow-ups, the patient profile, and demo login state persist in this browser's localStorage.
-- Use **Reset demo data** in the portal sidebar to restore the original fictional sample records.
-
-The two portals intentionally share the local demo records so the patient → doctor → patient workflow can be demonstrated in one browser.
+`npm test` exercises the patient booking, doctor completion, prescription, follow-up, and patient review workflow against Django and a disposable PostgreSQL database. The configured database role needs permission to create test databases. `npm run build` writes the React bundle to `dist/`. A deployed frontend also needs the Django API at the same origin under `/api/`.

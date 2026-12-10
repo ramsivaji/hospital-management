@@ -1,0 +1,272 @@
+{
+  "appointments": [
+    {
+      "id": "apt-demo-01",
+      "patientId": "patient-demo",
+      "patientName": "Jamie Rivera",
+      "patientEmail": "patient@demo.com",
+      "doctorId": "doc-olivia",
+      "offset": 2,
+      "time": "10:30",
+      "reason": "Annual heart health check",
+      "status": "Upcoming"
+    },
+    {
+      "id": "apt-demo-02",
+      "patientId": "patient-demo",
+      "patientName": "Jamie Rivera",
+      "patientEmail": "patient@demo.com",
+      "doctorId": "doc-olivia",
+      "offset": -12,
+      "time": "09:00",
+      "reason": "Blood pressure follow-up",
+      "status": "Completed"
+    },
+    {
+      "id": "apt-demo-03",
+      "patientId": "patient-morgan-demo-com",
+      "patientName": "Morgan Lee",
+      "patientEmail": "morgan@demo.com",
+      "doctorId": "doc-olivia",
+      "offset": 1,
+      "time": "13:00",
+      "reason": "Consultation for palpitations",
+      "status": "Upcoming"
+    },
+    {
+      "id": "apt-demo-04",
+      "patientId": "patient-riley-demo-com",
+      "patientName": "Riley Chen",
+      "patientEmail": "riley@demo.com",
+      "doctorId": "doc-olivia",
+      "offset": 3,
+      "time": "15:30",
+      "reason": "Routine cardiac screening",
+      "status": "Upcoming"
+    },
+    {
+      "id": "apt-demo-05",
+      "patientId": "patient-demo",
+      "patientName": "Jamie Rivera",
+      "patientEmail": "patient@demo.com",
+      "doctorId": "doc-ethan",
+      "offset": 5,
+      "time": "10:00",
+      "reason": "Seasonal wellness visit",
+      "status": "Upcoming"
+    },
+    {
+      "id": "apt-demo-06",
+      "patientId": "patient-riley-demo-com",
+      "patientName": "Riley Chen",
+      "patientEmail": "riley@demo.com",
+      "doctorId": "doc-james",
+      "offset": 1,
+      "time": "11:00",
+      "reason": "Skin health consultation",
+      "status": "Upcoming"
+    },
+    {
+      "id": "apt-demo-07",
+      "patientId": "patient-morgan-demo-com",
+      "patientName": "Morgan Lee",
+      "patientEmail": "morgan@demo.com",
+      "doctorId": "doc-aisha",
+      "offset": 2,
+      "time": "10:00",
+      "reason": "Child wellness check",
+      "status": "Upcoming"
+    },
+    {
+      "id": "apt-demo-08",
+      "patientId": "patient-riley-demo-com",
+      "patientName": "Riley Chen",
+      "patientEmail": "riley@demo.com",
+      "doctorId": "doc-noah",
+      "offset": 3,
+      "time": "13:30",
+      "reason": "Knee pain consultation",
+      "status": "Upcoming"
+    },
+    {
+      "id": "apt-demo-09",
+      "patientId": "patient-morgan-demo-com",
+      "patientName": "Morgan Lee",
+      "patientEmail": "morgan@demo.com",
+      "doctorId": "doc-sofia",
+      "offset": 4,
+      "time": "09:30",
+      "reason": "Headache evaluation",
+      "status": "Upcoming"
+    },
+    {
+      "id": "apt-demo-10",
+      "patientId": "patient-riley-demo-com",
+      "patientName": "Riley Chen",
+      "patientEmail": "riley@demo.com",
+      "doctorId": "doc-james",
+      "offset": -8,
+      "time": "14:00",
+      "reason": "Follow-up for skin treatment",
+      "status": "Completed"
+    },
+    {
+      "id": "apt-demo-11",
+      "patientId": "patient-morgan-demo-com",
+      "patientName": "Morgan Lee",
+      "patientEmail": "morgan@demo.com",
+      "doctorId": "doc-aisha",
+      "offset": -6,
+      "time": "09:00",
+      "reason": "Routine wellness review",
+      "status": "Completed"
+    },
+    {
+      "id": "apt-demo-12",
+      "patientId": "patient-riley-demo-com",
+      "patientName": "Riley Chen",
+      "patientEmail": "riley@demo.com",
+      "doctorId": "doc-noah",
+      "offset": -10,
+      "time": "11:00",
+      "reason": "Mobility assessment",
+      "status": "Completed"
+    },
+    {
+      "id": "apt-demo-13",
+      "patientId": "patient-morgan-demo-com",
+      "patientName": "Morgan Lee",
+      "patientEmail": "morgan@demo.com",
+      "doctorId": "doc-sofia",
+      "offset": -7,
+      "time": "15:00",
+      "reason": "Neurology review",
+      "status": "Completed"
+    },
+    {
+      "id": "apt-demo-14",
+      "patientId": "patient-demo",
+      "patientName": "Jamie Rivera",
+      "patientEmail": "patient@demo.com",
+      "doctorId": "doc-ethan",
+      "offset": -9,
+      "time": "08:30",
+      "reason": "General wellness check",
+      "status": "Completed"
+    },
+    {
+      "id": "apt-demo-15",
+      "patientId": "patient-priya-nair-demo-com",
+      "patientName": "Priya Nair",
+      "patientEmail": "priya.nair@demo.com",
+      "doctorId": "doc-james",
+      "offset": 6,
+      "time": "09:30",
+      "reason": "Dermatology consultation",
+      "status": "Upcoming"
+    },
+    {
+      "id": "apt-demo-16",
+      "patientId": "patient-arjun-mehta-demo-com",
+      "patientName": "Arjun Mehta",
+      "patientEmail": "arjun.mehta@demo.com",
+      "doctorId": "doc-aisha",
+      "offset": 7,
+      "time": "12:30",
+      "reason": "Child wellness consultation",
+      "status": "Upcoming"
+    },
+    {
+      "id": "apt-demo-17",
+      "patientId": "patient-sana-iyer-demo-com",
+      "patientName": "Sana Iyer",
+      "patientEmail": "sana.iyer@demo.com",
+      "doctorId": "doc-noah",
+      "offset": 8,
+      "time": "08:30",
+      "reason": "Orthopedic assessment",
+      "status": "Upcoming"
+    },
+    {
+      "id": "apt-demo-18",
+      "patientId": "patient-kabir-shah-demo-com",
+      "patientName": "Kabir Shah",
+      "patientEmail": "kabir.shah@demo.com",
+      "doctorId": "doc-sofia",
+      "offset": 9,
+      "time": "11:30",
+      "reason": "Neurology consultation",
+      "status": "Upcoming"
+    },
+    {
+      "id": "apt-demo-19",
+      "patientId": "patient-meera-das-demo-com",
+      "patientName": "Meera Das",
+      "patientEmail": "meera.das@demo.com",
+      "doctorId": "doc-ethan",
+      "offset": 10,
+      "time": "12:00",
+      "reason": "General health check",
+      "status": "Upcoming"
+    },
+    {
+      "id": "apt-demo-20",
+      "patientId": "patient-dev-malhotra-demo-com",
+      "patientName": "Dev Malhotra",
+      "patientEmail": "dev.malhotra@demo.com",
+      "doctorId": "doc-olivia",
+      "offset": 11,
+      "time": "09:00",
+      "reason": "Cardiology consultation",
+      "status": "Upcoming"
+    }
+  ],
+  "prescriptions": [
+    {
+      "id": "rx-demo-01",
+      "patientId": "patient-demo",
+      "patientName": "Jamie Rivera",
+      "patientEmail": "patient@demo.com",
+      "doctorId": "doc-olivia",
+      "doctorName": "Dr. Olivia Chen",
+      "appointmentId": "apt-demo-02",
+      "consultationDate": "2026-11-28",
+      "diagnosis": "Mild hypertension",
+      "medicines": [
+        {
+          "name": "Lisinopril",
+          "dosage": "5 mg",
+          "frequency": "Once daily",
+          "duration": "30 days"
+        }
+      ],
+      "instructions": "Take in the morning with water. Check blood pressure twice a week.",
+      "followUpDate": 18
+    }
+  ],
+  "followups": [
+    {
+      "id": "fu-demo-01",
+      "patientId": "patient-demo",
+      "patientName": "Jamie Rivera",
+      "patientEmail": "patient@demo.com",
+      "doctorId": "doc-olivia",
+      "doctorName": "Dr. Olivia Chen",
+      "appointmentId": "apt-demo-02",
+      "previousDate": "2026-11-28",
+      "nextDate": 18,
+      "summary": "Blood pressure is improving with lifestyle changes.",
+      "instructions": "Bring your home blood pressure readings to the next visit.",
+      "status": "Recommended",
+      "bookedAppointmentId": null
+    }
+  ],
+  "profile": {
+    "name": "Jamie Rivera",
+    "email": "patient@demo.com",
+    "phone": "+1 (555) 201-7788",
+    "dateOfBirth": "1992-04-18",
+    "bloodGroup": "O+",
+    "address": "48 Garden Lane, Portland, OR"
+  }
+}

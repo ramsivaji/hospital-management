@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Activity, ArrowRight, CalendarDays, Check, Clock3, FileText, HeartPulse, Plus, Search, ShieldCheck, Stethoscope, UserRound, Users, X } from 'lucide-react';
 import { Avatar, Button, DoctorCard, EmptyState, formatCurrency, formatTime, Modal, PageHeader, SearchField, SectionTitle, StatCard, StatusBadge, Tabs, useToast } from '../components';
@@ -31,7 +31,7 @@ export function PatientDashboard() {
   const rxCount = data.prescriptions.filter((rx) => rx.patientEmail === session.email).length;
   const followups = data.followups.filter((item) => item.patientEmail === session.email && item.status !== 'Booked').length;
   return <><PageHeader eyebrow="PATIENT SPACE · OVERVIEW" title={`Good morning, ${session.name.split(' ')[0]}.`} description="Here’s a little snapshot of your care, all in one place." action={<Button onClick={()=>navigate('/patient/book')}><Plus size={16}/> Book an appointment</Button>}/>
-    <div className="welcome-banner"><div className="welcome-mark"><HeartPulse size={22}/></div><div><span>YOUR HEALTH, AT YOUR PACE</span><strong>A little care goes a long way.</strong><p>Your care team is here to help you feel your best.</p></div><div className="welcome-decoration">✳</div></div>
+
     <div className="stats-grid">{[["Upcoming appointments",upcoming.length,'On your calendar',CalendarDays,'blue'],['Completed visits',completed,'Your care journey',Check,'mint'],['Available doctors',doctors.length,'Across 6 specialties',Stethoscope,'lilac'],['Follow-up visits',followups,'Recommended by your doctor',Activity,'peach']].map(([label,value,detail,Icon,tone])=><StatCard key={label} label={label} value={value} detail={detail} icon={Icon} tone={tone}/>)}</div>
     <div className="two-column dashboard-columns"><section className="panel appointments-panel"><SectionTitle title="Your next visits" detail="Appointments coming up" link={<button className="plain-link" onClick={()=>navigate('/patient/appointments')}>All appointments <ArrowRight size={14}/></button>}/>{upcoming.length?upcoming.slice(0,3).map((apt)=><PatientAppointmentCard key={apt.id} appointment={apt}/>):<EmptyState icon={CalendarDays} title="Nothing on the calendar" detail="Whenever you're ready, book a visit with one of our specialists." action={<Button variant="soft" onClick={()=>navigate('/patient/book')}>Find a time</Button>}/>}</section>
       <div className="dashboard-side-stack"><section className="wellness-card"><div className="wellness-icon"><ShieldCheck size={19}/></div><span className="eyebrow">A GENTLE REMINDER</span><h3>Make space for your wellbeing.</h3><p>Small steps can make a meaningful difference. Your care team is always here if you need us.</p><button onClick={()=>navigate('/patient/doctors')}>Meet your care team <ArrowRight size={14}/></button><div className="wellness-plant">✿</div></section><section className="quick-links-panel"><SectionTitle title="Your care"/><button onClick={()=>navigate('/patient/prescriptions')}><span className="quick-icon lilac-bg"><FileText size={16}/></span><span><strong>Prescriptions</strong><small>{rxCount} available</small></span><ArrowRight size={15}/></button><button onClick={()=>navigate('/patient/follow-ups')}><span className="quick-icon mint-bg"><Activity size={16}/></span><span><strong>Follow-up visits</strong><small>{followups} recommended</small></span><ArrowRight size={15}/></button></section></div></div>
@@ -48,7 +48,7 @@ export function DoctorDirectory() {
 }
 
 export function BookingPage() {
-  const { data, setData, session } = useStore();
+  const { data, save: persist } = useStore();
   const toast = useToast();
   const navigate = useNavigate();
   const [params] = useSearchParams();
@@ -60,33 +60,63 @@ export function BookingPage() {
   const [time, setTime] = useState('');
   const [reason, setReason] = useState(followup ? `Follow-up visit · ${followup.summary}` : '');
   const selectedDoctor = doctors.find((doc)=>doc.id===doctorId);
-  const booked = data.appointments.filter((apt)=>apt.doctorId===doctorId&&apt.date===date&&apt.status!=='Cancelled').map((apt)=>apt.time);
   const availableWeekday = selectedDoctor?.weekdays.includes(new Date(`${date}T12:00:00`).getDay());
-  const slots = selectedDoctor && availableWeekday ? selectedDoctor.slots.filter((slot)=>!booked.includes(slot)) : [];
-  const submit = (event) => {
+  const [attempt, setAttempt] = useState(0);
+  const [availability, setAvailability] = useState(null);
+  const [submitting, setSubmitting] = useState(false);
+  const query = availableWeekday && date >= dateOffset(0)
+    ? new URLSearchParams({ doctor: doctorId, date }).toString() : '';
+  useEffect(() => {
+    if (!query) return;
+    const controller = new AbortController();
+    async function loadTimes() {
+      try {
+        const response = await fetch(`/api/availability/?${query}`, { signal: controller.signal });
+        if (!response.ok) throw new Error('Could not load times.');
+        const { occupied } = await response.json();
+        if (!controller.signal.aborted) setAvailability({ query, attempt, occupied });
+      } catch {
+        if (!controller.signal.aborted) setAvailability({ query, attempt, error: true });
+      }
+    }
+    loadTimes();
+    return () => controller.abort();
+  }, [query, attempt]);
+  const current = availability?.query === query && availability.attempt === attempt ? availability : null;
+  const slots = current?.occupied ? selectedDoctor.slots.filter((slot) => !current.occupied.includes(slot)) : [];
+  let slotMessage = 'No open times for this day. Try another date.';
+  if (!query) slotMessage = 'Choose a current or future date when this doctor is available.';
+  else if (!current) slotMessage = 'Checking available times…';
+  else if (current.error) slotMessage = 'Available times could not be loaded.';
+  const submit = async (event) => {
     event.preventDefault();
     if (!selectedDoctor || !date || !time || !reason.trim()) { toast('Please complete each step to book your visit.'); return; }
     if (!availableWeekday) { toast('That doctor is not available on this day. Choose another date.'); return; }
-    if (data.appointments.some((apt)=>apt.doctorId===doctorId&&apt.date===date&&apt.time===time&&apt.status!=='Cancelled')) { toast('That appointment time has just been booked. Please choose another.'); setTime(''); return; }
-    const appointment = { id:`apt-${Date.now()}`, patientId:session.id, patientName:data.profile.name, patientEmail:session.email, doctorId, doctorName:selectedDoctor.name, specialty:selectedDoctor.specialty, date, time, reason:reason.trim(), status:'Upcoming', createdAt:new Date().toISOString(), followupId:followupId||null };
-    setData((previous)=>({ ...previous, appointments:[appointment,...previous.appointments], followups:followupId?previous.followups.map((item)=>item.id===followupId?{...item,status:'Booked',bookedAppointmentId:appointment.id}:item):previous.followups }));
+    if (submitting || !slots.includes(time)) return;
+    setSubmitting(true);
+    if (!await persist('book', { doctorId, date, time, reason, followupId })) {
+      setSubmitting(false);
+      setTime('');
+      setAttempt((previous) => previous + 1);
+      return;
+    }
     toast('Your appointment is confirmed. See you soon!');
     navigate('/patient/appointments');
   };
   return <><PageHeader eyebrow="SCHEDULE YOUR VISIT" title={followup?'Book your follow-up':'Book an appointment'} description="Choose your specialist, a convenient time, and we’ll take care of the rest."/><form className="booking-layout" onSubmit={submit}><div className="booking-main"><section className="panel booking-step"><div className="step-heading"><span>01</span><div><h2>Choose your doctor</h2><p>Pick the specialist who feels right for you.</p></div></div><div className="booking-doctor-grid">{doctors.map((doc)=><button type="button" key={doc.id} className={`booking-doctor-option ${doctorId===doc.id?'selected':''}`} onClick={()=>{setDoctorId(doc.id);setDate((current)=>nextAvailableDate(doc,current<dateOffset(0)?dateOffset(1):current));setTime('')}}><Avatar initials={doc.initials} tone={doc.tone}/><span><strong>{doc.name}</strong><small>{doc.specialty}</small></span>{doctorId===doc.id&&<Check size={16} className="selected-check"/>}</button>)}</div></section>
-    <section className="panel booking-step"><div className="step-heading"><span>02</span><div><h2>Pick a date and time</h2><p>{selectedDoctor?`${selectedDoctor.days} · Please choose a time that works for you.`:'Select a doctor to see their available slots.'}</p></div></div><label className="field-label booking-date-label">Appointment date<input type="date" min={dateOffset(0)} value={date} onChange={(e)=>{setDate(e.target.value);setTime('')}} required/></label>{selectedDoctor&&<><span className="field-label">Available times <span className="field-hint">Local clinic time</span></span><div className="time-slot-grid">{slots.length?slots.map((slot)=><button type="button" key={slot} className={`time-slot ${time===slot?'chosen':''}`} onClick={()=>setTime(slot)}>{formatTime(slot)}</button>):<span className="no-slots">{!availableWeekday?'This doctor is not available that day. Choose another date.':'No open times for this day. Try another date.'}</span>}</div></>}</section>
-    <section className="panel booking-step"><div className="step-heading"><span>03</span><div><h2>A note for your doctor</h2><p>What would you like help with during this visit?</p></div></div><label className="field-label">Reason for visit<textarea rows="4" maxLength="500" value={reason} onChange={(e)=>setReason(e.target.value)} placeholder="A few words about what brings you in..." required/></label><div className="character-note">Your information is saved in this browser demo only.</div></section></div>
-    <aside className="booking-summary panel"><span className="summary-icon"><CalendarDays size={19}/></span><span className="eyebrow">YOUR VISIT</span><h2>Appointment summary</h2><p>Review your visit details before confirming.</p>{selectedDoctor?<><div className="summary-doctor"><Avatar initials={selectedDoctor.initials} tone={selectedDoctor.tone}/><span><strong>{selectedDoctor.name}</strong><small>{selectedDoctor.specialty}</small></span></div><div className="summary-line"><span><CalendarDays size={15}/> Date</span><strong>{fmtDate(date)}</strong></div><div className="summary-line"><span><Clock3 size={15}/> Time</span><strong>{time?formatTime(time):'Choose a time'}</strong></div><div className="summary-line"><span><HeartPulse size={15}/> Visit</span><strong>{followup?'Follow-up consultation':'New consultation'}</strong></div><div className="summary-fee"><span>Consultation fee</span><strong>{formatCurrency(selectedDoctor.fee)}</strong></div><Button type="submit" className="summary-submit">Confirm appointment <ArrowRight size={15}/></Button><div className="summary-safe"><ShieldCheck size={15}/> Demo booking · no payment collected</div></>:<div className="summary-placeholder">Select a specialist to see your visit summary.</div>}</aside></form></>;
+    <section className="panel booking-step"><div className="step-heading"><span>02</span><div><h2>Pick a date and time</h2><p>{selectedDoctor?`${selectedDoctor.days} · Please choose a time that works for you.`:'Select a doctor to see their available slots.'}</p></div></div><label className="field-label booking-date-label">Appointment date<input type="date" min={dateOffset(0)} value={date} onChange={(e)=>{setDate(e.target.value);setTime('')}} required/></label>{selectedDoctor&&<><span className="field-label">Available times <span className="field-hint">Local clinic time</span></span><div className="time-slot-grid">{slots.length?slots.map((slot)=><button type="button" key={slot} className={`time-slot ${time===slot?'chosen':''}`} onClick={()=>setTime(slot)}>{formatTime(slot)}</button>):<span className="no-slots" role="status">{slotMessage} {current?.error && <button type="button" className="plain-link" onClick={() => setAttempt((previous) => previous + 1)}>Try again</button>}</span>}</div></>}</section>
+    <section className="panel booking-step"><div className="step-heading"><span>03</span><div><h2>A note for your doctor</h2><p>What would you like help with during this visit?</p></div></div><label className="field-label">Reason for visit<textarea rows="4" maxLength="500" value={reason} onChange={(e)=>setReason(e.target.value)} placeholder="A few words about what brings you in..." required/></label><div className="character-note">Use fictional information for this demo.</div></section></div>
+    <aside className="booking-summary panel"><span className="summary-icon"><CalendarDays size={19}/></span><span className="eyebrow">YOUR VISIT</span><h2>Appointment summary</h2><p>Review your visit details before confirming.</p>{selectedDoctor?<><div className="summary-doctor"><Avatar initials={selectedDoctor.initials} tone={selectedDoctor.tone}/><span><strong>{selectedDoctor.name}</strong><small>{selectedDoctor.specialty}</small></span></div><div className="summary-line"><span><CalendarDays size={15}/> Date</span><strong>{fmtDate(date)}</strong></div><div className="summary-line"><span><Clock3 size={15}/> Time</span><strong>{time?formatTime(time):'Choose a time'}</strong></div><div className="summary-line"><span><HeartPulse size={15}/> Visit</span><strong>{followup?'Follow-up consultation':'New consultation'}</strong></div><div className="summary-fee"><span>Consultation fee</span><strong>{formatCurrency(selectedDoctor.fee)}</strong></div><Button type="submit" className="summary-submit" disabled={submitting || !slots.includes(time)}>{submitting ? 'Confirming…' : 'Confirm appointment'} <ArrowRight size={15}/></Button><div className="summary-safe"><ShieldCheck size={15}/> Demo booking · no payment collected</div></>:<div className="summary-placeholder">Select a specialist to see your visit summary.</div>}</aside></form></>;
 }
 
 export function PatientAppointments() {
-  const { data, setData, session } = useStore();
+  const { data, save: persist, session } = useStore();
   const [tab, setTab] = useState('Upcoming');
   const toast = useToast();
   const navigate = useNavigate();
   const all = patientAppointments(data, session.email);
   const shown = all.filter((apt)=>tab==='Upcoming'?apt.status==='Upcoming'&&apt.date>=dateOffset(0):tab==='Past'?apt.status==='Completed'||(apt.status==='Upcoming'&&apt.date<dateOffset(0)):apt.status==='Cancelled').sort((a,b)=>(tab==='Upcoming'?1:-1)*(a.date+a.time).localeCompare(b.date+b.time));
-  const cancel = (apt) => { if(!window.confirm(`Cancel your appointment with ${apt.doctorName}?`)) return;setData((prev)=>({...prev,appointments:prev.appointments.map((item)=>item.id===apt.id?{...item,status:'Cancelled'}:item)}));toast('Your appointment was cancelled.'); };
+  const cancel = async (apt) => { if(!window.confirm(`Cancel your appointment with ${apt.doctorName}?`)) return;if (!await persist('status', { appointmentId: apt.id, status: 'Cancelled' })) return;toast('Your appointment was cancelled.'); };
   return <><PageHeader eyebrow="YOUR CARE, AT A GLANCE" title="My appointments" description="Keep track of upcoming visits and your recent care." action={<Button onClick={()=>navigate('/patient/book')}><CalendarDays size={16}/> Book a visit</Button>}/><Tabs items={['Upcoming','Past','Cancelled']} value={tab} onChange={setTab}/><div className="patient-appointment-list">{shown.length?shown.map((apt)=><PatientAppointmentCard key={apt.id} appointment={apt} onCancel={tab==='Upcoming'?cancel:null}/>):<EmptyState icon={CalendarDays} title={`No ${tab.toLowerCase()} visits`} detail={tab==='Upcoming'?'Your next appointment will appear here after you book.':'Your appointment history will show up here.'} action={tab==='Upcoming'?<Button variant="soft" onClick={()=>navigate('/patient/doctors')}>Find a doctor</Button>:null}/>}</div></>;
 }
 
@@ -108,10 +138,10 @@ export function PatientFollowups() {
 }
 
 export function PatientProfile() {
-  const { data, setData, session, setSession } = useStore();
+  const { data, save: persist } = useStore();
   const [form, setForm] = useState(data.profile);
   const toast=useToast();
   const change=(event)=>setForm({...form,[event.target.name]:event.target.value});
-  const save=(event)=>{event.preventDefault();setData((prev)=>({...prev,profile:form,appointments:prev.appointments.map((apt)=>apt.patientEmail===session.email?{...apt,patientName:form.name}:apt),prescriptions:prev.prescriptions.map((rx)=>rx.patientEmail===session.email?{...rx,patientName:form.name}:rx),followups:prev.followups.map((item)=>item.patientEmail===session.email?{...item,patientName:form.name}:item)}));setSession((previous)=>previous?{...previous,name:form.name}:previous);toast('Your profile details have been saved.');};
-  return <><PageHeader eyebrow="YOUR DETAILS" title="My profile" description="Keep your contact details up to date for your care team."/><div className="profile-layout"><section className="panel profile-panel"><div className="profile-card-head"><Avatar initials={form.name.split(' ').map(x=>x[0]).slice(0,2).join('')} tone="lilac" size="large"/><div><h2>{form.name}</h2><p>Patient account · CarePoint demo</p></div></div><form className="profile-form" onSubmit={save}><div className="form-two-col"><label className="field-label">Full name<input name="name" value={form.name} onChange={change} required/></label><label className="field-label">Email address<input value={form.email} disabled/><small>Demo account email</small></label><label className="field-label">Phone number<input name="phone" value={form.phone} onChange={change}/></label><label className="field-label">Date of birth<input type="date" name="dateOfBirth" value={form.dateOfBirth} onChange={change}/></label><label className="field-label">Blood group<select name="bloodGroup" value={form.bloodGroup} onChange={change}><option>Unknown</option>{['A+','A-','B+','B-','AB+','AB-','O+','O-'].map(x=><option key={x}>{x}</option>)}</select></label><label className="field-label">Address<input name="address" value={form.address} onChange={change}/></label></div><div className="form-actions"><span><ShieldCheck size={15}/> Stored in local browser demo only</span><Button type="submit">Save changes <Check size={15}/></Button></div></form></section><aside className="profile-safety"><span><ShieldCheck size={20}/></span><h3>Your demo data stays in this browser.</h3><p>This portfolio project uses fictional sample information and local browser storage. It is not a medical record system.</p></aside></div></>;
+  const save=async (event)=>{event.preventDefault();if (!await persist('profile', form)) return;toast('Your profile details have been saved.');};
+  return <><PageHeader eyebrow="YOUR DETAILS" title="My profile" description="Keep your contact details up to date for your care team."/><div className="profile-layout"><section className="panel profile-panel"><div className="profile-card-head"><Avatar initials={form.name.split(' ').map(x=>x[0]).slice(0,2).join('')} tone="lilac" size="large"/><div><h2>{form.name}</h2><p>Patient account · CarePoint demo</p></div></div><form className="profile-form" onSubmit={save}><div className="form-two-col"><label className="field-label">Full name<input name="name" value={form.name} onChange={change} required/></label><label className="field-label">Email address<input value={form.email} disabled/><small>Demo account email</small></label><label className="field-label">Phone number<input name="phone" value={form.phone} onChange={change}/></label><label className="field-label">Date of birth<input type="date" name="dateOfBirth" value={form.dateOfBirth} onChange={change}/></label><label className="field-label">Blood group<select name="bloodGroup" value={form.bloodGroup} onChange={change}><option>Unknown</option>{['A+','A-','B+','B-','AB+','AB-','O+','O-'].map(x=><option key={x}>{x}</option>)}</select></label><label className="field-label">Address<input name="address" value={form.address} onChange={change}/></label></div><div className="form-actions"><span><ShieldCheck size={15}/> Saved to your CarePoint profile</span><Button type="submit">Save changes <Check size={15}/></Button></div></form></section><aside className="profile-safety"><span><ShieldCheck size={20}/></span><h3>Your CarePoint profile</h3><p>Your care team sees your updated name on your appointments.</p></aside></div></>;
 }
