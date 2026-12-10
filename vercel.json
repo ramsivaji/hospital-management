@@ -1,0 +1,16 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "vite",
+  "outputDirectory": "dist",
+  "functions": {
+    "api/carepoint.py": {
+      "excludeFiles": "{node_modules,public,dist,tests}/**"
+    }
+  },
+  "rewrites": [
+    { "source": "/api/:path*", "destination": "/api/carepoint" },
+    { "source": "/login/:path*", "destination": "/index.html" },
+    { "source": "/patient/:path*", "destination": "/index.html" },
+    { "source": "/doctor/:path*", "destination": "/index.html" }
+  ]
+}
