@@ -46,14 +46,8 @@ Use the `codex/carepoint-vercel` branch and the repository root (`.`) for this v
 
 1. Create a Vercel project for CarePoint. In its Storage settings, connect a hosted PostgreSQL database dedicated to this app. Set `DATABASE_URL` (or `POSTGRES_URL`) to its pooled TLS connection string in Production. Preview deployments should use a separate database.
 2. Set `DJANGO_SECRET_KEY` in the same environment to a persistent random secret. Generate one with `python -c "import secrets; print(secrets.token_urlsafe(50))"`. For custom domains, set `DJANGO_ALLOWED_HOSTS` to their comma-separated hostnames.
-3. From this checkout, link the Vercel CLI to that project. With the project's Production variables available to the shell, run the database migrations and seed the fictional demo accounts once. On Windows, the CLI can inject those variables for each command:
-
-   ```powershell
-   npx vercel env run --environment=production -- .\.venv\Scripts\python.exe backend/manage.py migrate --noinput
-   npx vercel env run --environment=production -- .\.venv\Scripts\python.exe backend/manage.py seed_demo
-   ```
-
-4. Run `npx vercel deploy --prod` from the repository root. Check the homepage, a direct link such as `/login/patient`, and `/api/session/`. Sign in with the demo patient account to verify the database-backed portal.
+3. From this checkout, link the CLI to the CarePoint project and run `npx vercel deploy --prod --build-env CAREPOINT_INITIALIZE_DEMO=1` for the first deployment. This one-time build flag applies Django migrations and seeds the fictional accounts from Vercel’s build environment. Future deployments omit the flag unless database initialization or migration is needed.
+4. Verify the homepage, a direct link such as `/login/patient`, and `/api/session/`. Sign in with the demo patient account to verify the database-backed portal.
 
 ## Verification
 
